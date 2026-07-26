@@ -6,6 +6,7 @@ pub enum Config {
     Address,
     GitRepo,
     GitAssetsUrl,
+    GitBranchName,
     Workdir,
     RedisHost,
     RedisPort,
@@ -33,6 +34,7 @@ impl Config {
             Config::GitAssetsUrl => {
                 var("SCSRV_GIT_ASSETS_URL").expect("SCSRV_GIT_ASSETS_URL not set")
             }
+            Config::GitBranchName => self.get_or_none().unwrap_or("master".to_string()),
             Config::Workdir => var("SCSRV_WORKDIR").expect("SCSRV_WORKDIR is not set"),
             Config::RedisHost => var("SCSRV_REDIS_HOST").expect("SCSRV_REDIS_HOST is not set"),
             Config::RedisPort => var("SCSRV_REDIS_PORT").expect("SCSRV_REDIS_PORT is not set"),
@@ -44,6 +46,7 @@ impl Config {
             Config::Address => var("SCSRV_ADDRESS").ok(),
             Config::GitRepo => var("SCSRV_GIT_REPO").ok(),
             Config::GitAssetsUrl => var("SCSRV_GIT_ASSETS_URL").ok(),
+            Config::GitBranchName => var("SCSRV_GIT_BRANCH_NAME").ok(),
             Config::Workdir => var("SCSRV_WORKDIR").ok(),
             Config::RedisHost => var("SCSRV_REDIS_HOST").ok(),
             Config::RedisPort => var("SCSRV_REDIS_PORT").ok(),

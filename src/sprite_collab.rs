@@ -8,13 +8,13 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, RwLock, RwLockReadGuard};
 use std::time::Duration;
 
-use anyhow::{Error, anyhow};
+use anyhow::{Context, Error, anyhow};
 use async_trait::async_trait;
 use chrono::{DateTime, FixedOffset, TimeZone, Utc};
 use fred::prelude::{ClientLike, KeysInterface, ReconnectPolicy};
 use fred::types::Key;
 use git2::build::{CheckoutBuilder, RepoBuilder};
-use git2::{FetchOptions, Repository, ResetType};
+use git2::{Direction, FetchOptions, Repository, ResetType};
 use log::{debug, error, info, warn};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
@@ -294,7 +294,7 @@ async fn refresh_data_internal_do(
                 Ok(v) => repo = Some(v),
                 Err(clone_e) => {
                     // If this fails, do nothing and wait for the next refresh
-                    warn!("Failed to update repo: {}", clone_e);
+                    warn!("Failed to update repo: {:#}", clone_e);
 
                     if !repo_path.join(".git").exists() {
                         return Err(anyhow!("Missing .git directory"));
@@ -363,7 +363,17 @@ fn try_update_repo(path: &Path) -> Result<Repository, Error> {
     }
     let repo = Repository::open(path)?;
     let mut remote = repo.find_remote("origin")?;
-    remote.fetch(&["master"], None, None)?;
+    remote.connect(Direction::Fetch)?;
+    let branch_name = match Config::GitBranchName.get_or_none() {
+        Some(branch_name) => branch_name,
+        None => remote
+            .default_branch()
+            .context("getting default branch")?
+            .as_str()
+            .context("parsing default branch data from remote")?
+            .to_string(),
+    };
+    remote.fetch(&[&branch_name], None, None)?;
     let reference = repo.find_reference("FETCH_HEAD")?;
     repo.set_head(reference.name().unwrap())?;
     repo.checkout_head(Some(CheckoutBuilder::default().force()))?;
